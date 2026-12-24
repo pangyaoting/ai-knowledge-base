@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import {
   login as loginApi,
+  demoLogin as demoLoginApi,
   register as registerApi,
   logout as logoutApi,
   getProfile,
@@ -49,6 +50,14 @@ export const useAuthStore = defineStore('auth', () => {
     return result;
   }
 
+  // 演示账号一键登录（前端不保存/展示密码）
+  async function demoLogin(): Promise<AuthResult> {
+    const result = await demoLoginApi();
+    setTokens(result.accessToken, result.refreshToken);
+    user.value = result.user;
+    return result;
+  }
+
   // 注册
   async function register(payload: RegisterPayload) {
     const result = await registerApi(payload);
@@ -87,6 +96,7 @@ export const useAuthStore = defineStore('auth', () => {
     isLoggedIn,
     avatarSrc,
     login,
+    demoLogin,
     register,
     fetchProfile,
     bumpAvatarVersion,

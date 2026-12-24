@@ -1,8 +1,14 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { isDemoAccountEmail } from '../../common/demo/demo-account';
 import { AVATAR_DIR } from '../../common/paths';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -83,6 +89,9 @@ export class UserService {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) {
       throw new NotFoundException('用户不存在');
+    }
+    if (isDemoAccountEmail(user.email)) {
+      throw new ForbiddenException('演示账号已锁定修改密码，无法修改');
     }
     const ok = await bcrypt.compare(dto.oldPassword, user.password);
     if (!ok) {

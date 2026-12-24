@@ -53,6 +53,14 @@ export class AuthController {
   }
 
   @Public()
+  @Post('demo-login')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: '演示账号一键登录（免密码，仅对演示账号白名单生效）' })
+  demoLogin() {
+    return this.authService.demoLogin();
+  }
+
+  @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '忘记密码（邮箱 + 验证码 → 设置新密码）' })

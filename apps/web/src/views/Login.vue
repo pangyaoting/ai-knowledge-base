@@ -45,12 +45,20 @@ async function handleSubmit() {
   }
 }
 
-/** 一键体验：填入演示账号并直接登录（公安备案审核员 / 访客用，账号只读） */
+/** 一键体验：免密码演示账号登录（服务端白名单签发 token，前端不保存/展示密码） */
 async function handleDemoLogin() {
   if (!DEMO_ACCOUNT) return;
-  form.email = DEMO_ACCOUNT.email;
-  form.password = DEMO_ACCOUNT.password;
-  await handleSubmit();
+  errorMsg.value = '';
+  loading.value = true;
+  try {
+    await auth.demoLogin();
+    const redirect = (route.query.redirect as string) || '/';
+    router.push(redirect);
+  } catch (e) {
+    errorMsg.value = (e as Error).message;
+  } finally {
+    loading.value = false;
+  }
 }
 </script>
 
@@ -77,16 +85,16 @@ async function handleDemoLogin() {
       </CardHeader>
 
       <CardContent>
-        <!-- 演示/审核体验入口：账号为**只读**（服务端 DEMO_READONLY_EMAILS 拦截写操作），
-             给公安联网备案审核员、面试官一键进屋看真实数据用 -->
+        <!-- 演示/审核体验入口：免密码一键登录（POST /auth/demo-login 服务端白名单签发 token），
+             页面只展示账号邮箱、不展示密码；敏感操作（注销/改密/换邮箱）由服务端锁定 -->
         <div
           v-if="DEMO_ACCOUNT"
           class="mb-4 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-xs"
         >
-          <p class="font-medium text-primary">🔍 审核 / 访客体验（只读）</p>
+          <p class="font-medium text-primary">🔍 审核 / 访客体验（一键进入）</p>
           <p class="mt-1 text-muted-foreground">{{ DEMO_ACCOUNT.note }}</p>
           <p class="mt-1.5 font-mono text-[11px] text-muted-foreground">
-            账号 {{ DEMO_ACCOUNT.email }} · 密码 {{ DEMO_ACCOUNT.password }}
+            账号 {{ DEMO_ACCOUNT.email }}
           </p>
           <Button
             type="button"

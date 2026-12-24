@@ -14,6 +14,11 @@ export function login(data: LoginPayload) {
   return request.post<unknown, AuthResult>('/auth/login', data);
 }
 
+// 演示账号一键登录（免密码，由服务端按白名单直接签发 token）
+export function demoLogin() {
+  return request.post<unknown, AuthResult>('/auth/demo-login', {});
+}
+
 // 校验验证码（只校验不消费：注册第一步"点下一步"先验证邮箱唯一 + 验证码有效）
 export function verifyCode(data: {
   email: string;

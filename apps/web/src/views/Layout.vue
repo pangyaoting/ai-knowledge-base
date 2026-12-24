@@ -264,12 +264,12 @@ async function handleLogout() {
     <!-- 页面内容（KeepAlive 缓存：对话/自主研究/报告/首页缓存，切导航再回来状态不丢、不重建）
          （不用 Transition：out-in 串行处理大组件树（对话页）在低配设备上切换明显卡顿，直接切换最快） -->
     <main class="relative">
-      <!-- 只读演示账号提示条：审核员点按钮被 403 时，一眼知道是"演示限制"而不是"网站坏了" -->
+      <!-- 演示账号提示条：正常功能全开放，仅敏感账号操作被锁定 -->
       <div
         v-if="isDemoAccount"
         class="border-b border-primary/20 bg-primary/5 px-4 py-1.5 text-center text-[11px] text-muted-foreground"
       >
-        只读演示账号：可浏览知识库、对话、研究报告与数据看板；上传/新建/修改与 AI 功能已关闭
+        演示账号：可完整体验知识库、对话、研究报告与数据看板等功能；注销账号、修改密码与更换邮箱已锁定
       </div>
       <RouterView v-slot="{ Component }">
         <KeepAlive :include="['ChatView', 'ResearchAgentView', 'ResearchView', 'HomeView']">

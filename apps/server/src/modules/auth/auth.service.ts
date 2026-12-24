@@ -3,8 +3,10 @@ import {
   ConflictException,
   UnauthorizedException,
   BadRequestException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
+import { getDemoAccountEmails, isDemoAccountEmail } from '../../common/demo/demo-account';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
@@ -119,6 +121,44 @@ export class AuthService {
   }
 
   /**
+   * 演示账号一键登录：前端不保存、不展示密码，由服务端按白名单邮箱直接签发 token。
+   * 白名单通过 `DEMO_ACCOUNT_EMAILS` 配置（默认内置当前演示账号）。
+   */
+  async demoLogin(): Promise<AuthResult> {
+    const emails = getDemoAccountEmails();
+    if (emails.length === 0) {
+      throw new UnauthorizedException('演示账号登录已关闭');
+    }
+    let user: {
+      id: string;
+      email: string;
+      nickname: string | null;
+      avatar: string | null;
+    } | null = null;
+    for (const email of emails) {
+      user = await this.prisma.user.findUnique({
+        where: { email },
+        select: { id: true, email: true, nickname: true, avatar: true },
+      });
+      if (user) break;
+    }
+    if (!user) {
+      throw new UnauthorizedException('演示账号尚未初始化，请先注册该邮箱');
+    }
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    });
+    this.logger.log(`演示账号一键登录: ${user.email}`);
+    return this.generateTokens({
+      id: user.id,
+      email: user.email,
+      nickname: user.nickname,
+      avatar: user.avatar,
+    });
+  }
+
+  /**
    * 忘记密码：邮箱 + 验证码 → 设置新密码
    */
   async forgotPassword(dto: ForgotPasswordDto) {
@@ -126,6 +166,9 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
       throw new BadRequestException('该邮箱尚未注册');
+    }
+    if (isDemoAccountEmail(user.email)) {
+      throw new ForbiddenException('演示账号已锁定密码重置，无法修改密码');
     }
     await this.emailCodeService.verifyCode(email, 'forgot', dto.code);
     const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
@@ -141,6 +184,14 @@ export class AuthService {
    * 更换邮箱绑定：验证新邮箱 + 验证码（新邮箱未被占用）
    */
   async bindEmail(userId: string, dto: BindEmailDto) {
+    const current = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    });
+    if (!current) throw new UnauthorizedException('用户不存在');
+    if (isDemoAccountEmail(current.email)) {
+      throw new ForbiddenException('演示账号已锁定更换邮箱，无法修改');
+    }
     const email = dto.email.toLowerCase();
     await this.emailCodeService.verifyCode(email, 'bind', dto.code);
     const occupied = await this.prisma.user.findUnique({ where: { email } });
@@ -159,6 +210,9 @@ export class AuthService {
   async deleteAccount(userId: string, dto: DeleteAccountDto) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException('用户不存在');
+    if (isDemoAccountEmail(user.email)) {
+      throw new ForbiddenException('演示账号已锁定注销功能，无法注销账号');
+    }
     const isPasswordValid = await bcrypt.compare(dto.password, user.password);
     if (!isPasswordValid) throw new UnauthorizedException('密码错误，无法注销');
     await this.prisma.user.delete({ where: { id: userId } });

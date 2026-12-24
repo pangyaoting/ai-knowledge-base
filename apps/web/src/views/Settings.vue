@@ -10,9 +10,18 @@ import Input from '@/components/ui/Input.vue';
 import Label from '@/components/ui/Label.vue';
 import { toast } from '@/composables/useToast';
 import { confirmDialog } from '@/composables/useConfirm';
+import { DEMO_ACCOUNT } from '@/config/demo';
 
 const auth = useAuthStore();
 const router = useRouter();
+
+/** 当前登录的是不是演示账号（服务端已锁定敏感账号操作，前端同步禁用入口并说明） */
+const isDemoAccount = computed(
+  () =>
+    !!DEMO_ACCOUNT &&
+    !!auth.user?.email &&
+    auth.user.email.toLowerCase() === DEMO_ACCOUNT.email.toLowerCase(),
+);
 
 // ===== 资料 =====
 const profileForm = reactive({ nickname: auth.user?.nickname ?? '' });
@@ -393,7 +402,7 @@ async function handleDeleteAccount() {
           <KeyRound class="h-4 w-4 text-primary" />
           <h2 class="font-semibold">修改密码</h2>
         </div>
-        <div class="mt-5 space-y-4">
+        <div v-if="!isDemoAccount" class="mt-5 space-y-4">
           <div class="space-y-1.5">
             <Label>当前密码</Label>
             <Input v-model="passwordForm.oldPassword" type="password" placeholder="当前密码" />
@@ -469,6 +478,9 @@ async function handleDeleteAccount() {
             </div>
           </div>
         </div>
+        <p v-else class="mt-4 text-sm text-muted-foreground">
+          演示账号已锁定修改密码与重置密码，防止账号被他人改动。
+        </p>
       </div>
     </div>
 
@@ -479,7 +491,7 @@ async function handleDeleteAccount() {
         <h2 class="font-semibold">更换邮箱</h2>
         <p class="text-xs text-muted-foreground">验证新邮箱后，登录账号将切换为新邮箱</p>
       </div>
-      <div class="mt-5 max-w-xl space-y-4">
+      <div v-if="!isDemoAccount" class="mt-5 max-w-xl space-y-4">
         <div class="space-y-1.5">
           <Label>新邮箱</Label>
           <Input v-model="bindForm.email" type="email" placeholder="new@example.com" />
@@ -514,6 +526,9 @@ async function handleDeleteAccount() {
           确认更换
         </Button>
       </div>
+      <p v-else class="mt-4 text-sm text-muted-foreground">
+        演示账号已锁定更换邮箱，防止账号被他人改绑。
+      </p>
     </div>
 
     <!-- 注销账号（危险操作） -->
@@ -525,7 +540,7 @@ async function handleDeleteAccount() {
       <p class="mt-2 text-sm text-muted-foreground">
         注销后账号及全部数据（知识库、文档、对话、研究报告、自主研究任务、模型配置）将被永久删除，不可恢复。请谨慎操作。
       </p>
-      <div class="mt-4 flex max-w-xl items-end gap-3">
+      <div v-if="!isDemoAccount" class="mt-4 flex max-w-xl items-end gap-3">
         <div class="flex-1 space-y-1.5">
           <Label>当前密码</Label>
           <Input
@@ -540,6 +555,9 @@ async function handleDeleteAccount() {
           注销账号
         </Button>
       </div>
+      <p v-else class="mt-4 text-sm text-muted-foreground">
+        演示账号已锁定注销功能，账号无法被删除。
+      </p>
     </div>
   </div>
 </template>
