@@ -151,6 +151,16 @@ export class ModelConfigService {
 
   async update(userId: string, id: string, dto: UpdateModelConfigDto) {
     const config = await this.findOwned(userId, id);
+    // 安全：更换接口地址时必须重新填写 API Key，避免把已保存的 Key 转发到新地址（Key 外泄）
+    if (
+      dto.baseURL != null &&
+      dto.baseURL.trim().replace(/\/+$/, '') !== config.baseURL.trim().replace(/\/+$/, '') &&
+      !dto.apiKey
+    ) {
+      throw new BadRequestException(
+        '更换接口地址时必须同时重新填写 API Key，避免原 Key 被发送到新的地址',
+      );
+    }
     // 多模型：传了 models 则去重（并保证当前主 model 在列）；没传但传了 model 时同步维护
     const nextModel = dto.model != null ? dto.model.trim() : config.model;
     const nextModels =
