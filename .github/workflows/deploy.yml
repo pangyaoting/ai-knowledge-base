@@ -84,8 +84,24 @@ jobs:
             # 服务器代码目录为 tar 部署（无 .git），每次从 GitHub 下载替换，避免直连 GitHub 不稳定
             cd /opt/kb
             # 先删旧 tar 再下载：旧文件可能是其他用户创建，直接 -O 覆盖会 Permission denied
-            rm -f /tmp/kb.tar.gz
-            wget -q -O /tmp/kb.tar.gz "https://ghfast.top/https://github.com/pangyaoting/ai-knowledge-base/archive/refs/heads/main.tar.gz"
+            # ghfast.top 已无法解析，按顺序尝试多个下载源并校验压缩包完整性
+            download_ok=0
+            for url in \
+              "https://gh-proxy.com/https://github.com/pangyaoting/ai-knowledge-base/archive/refs/heads/main.tar.gz" \
+              "https://ghproxy.net/https://github.com/pangyaoting/ai-knowledge-base/archive/refs/heads/main.tar.gz" \
+              "https://github.com/pangyaoting/ai-knowledge-base/archive/refs/heads/main.tar.gz"; do
+              rm -f /tmp/kb.tar.gz
+              if wget -q --timeout=30 -t 2 -O /tmp/kb.tar.gz "$url" && tar -tzf /tmp/kb.tar.gz >/dev/null 2>&1; then
+                echo "downloaded from $url"
+                download_ok=1
+                break
+              fi
+              echo "download failed: $url"
+            done
+            if [ "$download_ok" != "1" ]; then
+              echo "all download sources failed"
+              exit 1
+            fi
             cd /opt/kb/ai-knowledge-base && cp .env /opt/kb/.env.bak || true
             mkdir -p /opt/kb/uploads.bak && cp -r uploads/* /opt/kb/uploads.bak/ 2>/dev/null || true
             cd /opt/kb && rm -rf ai-knowledge-base && tar -xzf /tmp/kb.tar.gz -C /opt/kb && mv ai-knowledge-base-main ai-knowledge-base
